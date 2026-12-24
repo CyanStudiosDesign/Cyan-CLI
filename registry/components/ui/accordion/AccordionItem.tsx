@@ -8,11 +8,12 @@ import {
   type HTMLAttributes,
 } from "react";
 import { AccordionContext } from "./Accordion";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 type AccordionItemContextValue = {
   value: string;
   isOpen: boolean;
+  level: number;
   triggerId: string;
   contentId: string;
   toggleItem: () => void;
@@ -33,7 +34,7 @@ export function useAccordionItem() {
   return context;
 }
 
-type AccordionItemProps = HTMLAttributes<HTMLDivElement> & {
+export type AccordionItemProps = HTMLAttributes<HTMLDivElement> & {
   children: ReactNode;
   value: string;
 };
@@ -51,7 +52,7 @@ export default function AccordionItem({
     throw new Error("AccordionItem must be used inside Accordion.");
   }
 
-  const { openItems, toggleItem } = accordion;
+  const { level, openItems, toggleItem } = accordion;
   const isOpen = openItems.includes(value);
 
   return (
@@ -59,6 +60,7 @@ export default function AccordionItem({
       value={{
         value,
         isOpen,
+        level,
         triggerId: `${id}-trigger`,
         contentId: `${id}-content`,
         toggleItem: () => toggleItem(value),

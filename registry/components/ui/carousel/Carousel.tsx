@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
 const LERP = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -32,7 +32,7 @@ function useCarousel() {
   return ctx;
 }
 
-interface CarouselProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface CarouselProps extends React.HTMLAttributes<HTMLDivElement> {
   slides?: React.ReactNode[];
   perView?: number;
   scrollBy?: number;
@@ -115,10 +115,12 @@ export const Carousel = React.forwardRef<HTMLDivElement, CarouselProps>(
     }, []);
 
     React.useEffect(() => {
-      if (autoplay) {
-        startAutoplay();
-      }
+      if (!autoplay) return;
+
+      const autoplayFrame = requestAnimationFrame(startAutoplay);
+
       return () => {
+        cancelAnimationFrame(autoplayFrame);
         if (timerRef.current) clearInterval(timerRef.current);
       };
     }, [autoplay, startAutoplay]);

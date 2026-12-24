@@ -6,9 +6,11 @@ import React, {
   useContext,
   useRef,
   useEffect,
+  useId,
+  useCallback,
   ReactNode,
 } from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 import { Search } from "lucide-react";
 
 interface CommandContextType {
@@ -21,44 +23,50 @@ interface CommandContextType {
   visibleItemsCount: number;
 }
 
-interface CommandProps {
+export interface CommandProps {
   children: ReactNode;
+  className?: string;
   open?: boolean; 
   onOpenChange?: (open: boolean) => void; 
   enableGlobalShortcut?: boolean; // <-- NEW PROP ADDED HERE
+  overlayClassName?: string;
 }
-interface TriggerProps {
+export interface CommandTriggerProps {
   children: ReactNode;
   className?: string;
 }
-interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
+export interface CommandInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   className?: string;
 }
-interface ListProps {
+export interface CommandListProps {
   children: ReactNode;
   className?: string;
 }
-interface GroupProps {
+export interface CommandGroupProps {
   children: ReactNode;
   heading?: string;
   className?: string;
 }
-interface ItemProps {
+export interface CommandItemProps {
   children: ReactNode;
   onSelect?: () => void;
   className?: string;
   disabled?: boolean;
+  icon?: ReactNode;
+  iconClassName?: string;
   keywords?: string[];
+  shortcut?: ReactNode;
+  value?: string;
 }
-interface EmptyProps {
+export interface CommandEmptyProps {
   children: ReactNode;
   className?: string;
 }
-interface ShortcutProps {
+export interface CommandShortcutProps {
   children: ReactNode;
   className?: string;
 }
-interface SeparatorProps {
+export interface CommandSeparatorProps {
   className?: string;
 }
 
@@ -77,10 +85,12 @@ export const useCommand = () => {
 };
 
 export function Command({ 
+  className,
   children, 
   open, 
   onOpenChange, 
-  enableGlobalShortcut = false 
+  enableGlobalShortcut = false,
+  overlayClassName,
 }: CommandProps) {
 
   const [internalOpen, setInternalOpen] = useState(false);
@@ -90,32 +100,64 @@ export function Command({
  
   const isOpen = open !== undefined ? open : internalOpen;
 
-  const setIsOpen = (value: boolean | ((prev: boolean) => boolean)) => {
+  const setIsOpen = useCallback((value: boolean | ((prev: boolean) => boolean)) => {
     if (onOpenChange !== undefined) {
       const nextOpen = typeof value === "function" ? value(isOpen) : value;
+      if (!nextOpen) {
+        setSearchQuery("");
+        setVisibleItemsMap({});
+      }
       onOpenChange(nextOpen);
     } else {
+      const nextOpen = typeof value === "function" ? value(isOpen) : value;
+      if (!nextOpen) {
+        setSearchQuery("");
+        setVisibleItemsMap({});
+      }
       setInternalOpen(value);
     }
-  };
+  }, [isOpen, onOpenChange]);
 
   const visibleItemsCount = Object.values(visibleItemsMap).filter(Boolean).length;
 
-  const registerItem = (id: string, isVisible: boolean) => {
+  const registerItem = useCallback((id: string, isVisible: boolean) => {
     setVisibleItemsMap((prev) => {
       if (prev[id] === isVisible) return prev;
       return { ...prev, [id]: isVisible };
     });
-  };
+  }, []);
 
-  const unregisterItem = (id: string) => {
+  const unregisterItem = useCallback((id: string) => {
     setVisibleItemsMap((prev) => {
       if (!(id in prev)) return prev;
       const next = { ...prev };
       delete next[id];
       return next;
     });
-  };
+  }, []);
+
+  const focusCommandItem = useCallback((direction: "first" | "last" | "next" | "previous") => {
+    const items = Array.from(
+      containerRef.current?.querySelectorAll<HTMLButtonElement>(
+        '[role="option"]:not(:disabled)',
+      ) ?? [],
+    );
+
+    if (items.length === 0) return;
+
+    const activeElement = document.activeElement;
+    const activeIndex = items.findIndex((item) => item === activeElement);
+
+    const nextIndex = (() => {
+      if (direction === "first") return 0;
+      if (direction === "last") return items.length - 1;
+      if (activeIndex === -1) return direction === "next" ? 0 : items.length - 1;
+      if (direction === "next") return (activeIndex + 1) % items.length;
+      return (activeIndex - 1 + items.length) % items.length;
+    })();
+
+    items[nextIndex]?.focus();
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
@@ -138,14 +180,7 @@ export function Command({
     };
     document.addEventListener("keydown", down);
     return () => document.removeEventListener("keydown", down);
-  }, [isOpen, enableGlobalShortcut]); 
-  useEffect(() => {
-    if (!isOpen) {
-      setSearchQuery("");
-      setVisibleItemsMap({});
-    }
-  }, [isOpen]);
-
+  }, [enableGlobalShortcut, setIsOpen]); 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (
@@ -156,7 +191,43 @@ export function Command({
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsOpen(false);
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        return;
+      }
+
+      const target = event.target as HTMLElement | null;
+      const isTextInput =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target?.isContentEditable;
+
+      if (
+        isTextInput &&
+        ["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)
+      ) {
+        return;
+      }
+
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        focusCommandItem("next");
+      }
+
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        focusCommandItem("previous");
+      }
+
+      if (event.key === "Home") {
+        event.preventDefault();
+        focusCommandItem("first");
+      }
+
+      if (event.key === "End") {
+        event.preventDefault();
+        focusCommandItem("last");
+      }
     };
 
     if (isOpen) {
@@ -167,7 +238,7 @@ export function Command({
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [focusCommandItem, isOpen, setIsOpen]);
 
   const childrenArray = React.Children.toArray(children);
   const triggerChild = childrenArray.find(
@@ -193,10 +264,19 @@ export function Command({
       {triggerChild}
 
       {isOpen && (
-        <div className="fixed inset-0 z-999 bg-black/50 backdrop-blur-sm flex items-center justify-center">
+        <div
+          className={cn(
+            "fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-overlay backdrop-blur-sm",
+            overlayClassName,
+          )}
+        >
           <div
             ref={containerRef}
-            className="w-xs flex flex-col origin-top rounded-3xl bg-surface border-2 border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-100 p-4"
+            data-command-panel
+            className={cn(
+              "flex w-[calc(100vw-var(--spacing-8))] max-w-sm origin-top flex-col overflow-visible rounded-lg border border-border bg-surface shadow-lg animate-in fade-in zoom-in-95 duration-100",
+              className,
+            )}
           >
             {modalContentChildren}
           </div>
@@ -209,7 +289,7 @@ export function Command({
 // ==========================================
 // 2. Command Trigger Component
 // ==========================================
-export function CommandTrigger({ children, className = "" }: TriggerProps) {
+export function CommandTrigger({ children, className = "" }: CommandTriggerProps) {
   const { setIsOpen } = useCommand();
 
   return (
@@ -232,27 +312,45 @@ export function CommandTrigger({ children, className = "" }: TriggerProps) {
 export function CommandInput({
   className = "",
   placeholder = "Type a command or search...",
+  autoFocus = true,
   ...props
-}: InputProps) {
+}: CommandInputProps) {
   const { searchQuery, setSearchQuery } = useCommand();
   const isSearching = searchQuery.trim().length > 0;
 
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-4xl px-2 pb-2.5",
+        "flex items-center gap-3 border-b border-border px-4 py-3",
         isSearching ? "mb-0" : "mb-0",
       )}
     >
-      <Search className="h-4 w-4 shrink-0 text-fg-subtle opacity-70" />
+      <Search className="h-4 w-4 shrink-0 text-fg-subtle" />
       <input
         {...props}
+        autoFocus={autoFocus}
         type="text"
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            event.stopPropagation();
+            const items = Array.from(
+              event.currentTarget
+                .closest("[data-command-panel]")
+                ?.querySelectorAll<HTMLButtonElement>(
+                  '[role="option"]:not(:disabled)',
+                ) ?? [],
+            );
+
+            const item = event.key === "ArrowDown" ? items[0] : items.at(-1);
+            item?.focus();
+          }
+        }}
         placeholder={placeholder}
         className={cn(
-          "flex w-full rounded-md text-sm text-fg placeholder:text-fg-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+          "flex w-full bg-transparent text-sm font-medium leading-none text-fg placeholder:text-fg-muted focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
       />
@@ -263,11 +361,11 @@ export function CommandInput({
 // ==========================================
 // 4. Command List
 // ==========================================
-export function CommandList({ children, className = "" }: ListProps) {
+export function CommandList({ children, className = "" }: CommandListProps) {
   return (
     <div
       className={cn(
-        "overflow-y-auto no-scrollbar overflow-x-hidden max-h-80",
+        "max-h-80 overflow-y-auto overflow-x-visible p-3 no-scrollbar",
         className,
       )}
       role="listbox"
@@ -284,21 +382,21 @@ export function CommandGroup({
   children,
   heading,
   className = "",
-}: GroupProps) {
+}: CommandGroupProps) {
   const { searchQuery } = useCommand();
   const shouldShowHeading = heading && !searchQuery.trim();
 
   return (
     <div
       className={cn(
-        "overflow-hidden ",
-        !searchQuery.trim() ? "py-1.5" : "py-0",
+        "overflow-hidden",
+        !searchQuery.trim() ? "py-1" : "py-0",
         className,
       )}
       role="group"
     >
       {shouldShowHeading && (
-        <div className="px-2 py-1.5 text-xs font-bold text-fg-muted tracking-wider uppercase">
+        <div className="px-2 py-1.5 text-xs font-medium leading-none text-fg-muted">
           {heading}
         </div>
       )}
@@ -315,25 +413,32 @@ export function CommandItem({
   onSelect,
   className = "",
   disabled = false,
+  icon,
+  iconClassName,
   keywords = [],
-}: ItemProps) {
+  shortcut,
+  value,
+}: CommandItemProps) {
   const { setIsOpen, searchQuery, registerItem, unregisterItem } = useCommand();
-  const itemIdRef = useRef(Math.random().toString(36).substring(2, 9));
+  const itemId = useId();
 
   const matchesSearch = () => {
     if (!searchQuery) return true;
     const query = searchQuery.trim().toLowerCase();
     const childrenText = typeof children === "string" ? children : "";
-    const textToSearch = [childrenText, ...keywords].join(" ").toLowerCase();
+    const textToSearch = [value, childrenText, ...keywords]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
     return textToSearch.includes(query);
   };
 
   const isVisible = matchesSearch();
 
   useEffect(() => {
-    registerItem(itemIdRef.current, isVisible);
-    return () => unregisterItem(itemIdRef.current);
-  }, [isVisible]);
+    registerItem(itemId, isVisible);
+    return () => unregisterItem(itemId);
+  }, [itemId, isVisible, registerItem, unregisterItem]);
 
   if (!isVisible) return null;
 
@@ -342,20 +447,34 @@ export function CommandItem({
       type="button"
       disabled={disabled}
       role="option"
+      aria-selected={false}
       onClick={() => {
         if (disabled) return;
         onSelect?.();
         setIsOpen(false);
       }}
       className={cn(
-        "flex w-full items-center rounded-full justify-between px-3 py-2 text-sm text-fg transition-colors",
+        "flex min-h-10 w-full items-center justify-between rounded-md px-2 py-2 text-sm font-medium text-fg-muted transition-colors",
         disabled
           ? "opacity-50 cursor-not-allowed pointer-events-none"
-          : "hover:bg-subtle focus:bg-subtle focus:outline-none focus-ring-visible",
+          : "hover:bg-subtle hover:text-fg focus:bg-subtle focus:text-fg focus:outline-none focus-ring-visible",
         className,
       )}
     >
-      <div className="flex w-full items-center gap-2">{children}</div>
+      <div className="flex w-full min-w-0 items-center gap-3 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:shrink-0 [&>span:first-of-type]:truncate">
+        {icon && (
+          <span
+            className={cn(
+              "flex size-6 shrink-0 items-center justify-center rounded-md bg-subtle text-fg-muted",
+              iconClassName,
+            )}
+          >
+            {icon}
+          </span>
+        )}
+        {children}
+        {shortcut && <CommandShortcut>{shortcut}</CommandShortcut>}
+      </div>
     </button>
   );
 }
@@ -363,12 +482,12 @@ export function CommandItem({
 // ==========================================
 // 7. Command Empty
 // ==========================================
-export function CommandEmpty({ children, className = "" }: EmptyProps) {
+export function CommandEmpty({ children, className = "" }: CommandEmptyProps) {
   const { searchQuery, visibleItemsCount } = useCommand();
   if (!searchQuery.trim() || visibleItemsCount > 0) return null;
 
   return (
-    <div className={cn("text-center pt-3 text-sm text-fg-muted", className)}>
+    <div className={cn("px-3 py-6 text-center text-sm text-fg-muted", className)}>
       {children}
     </div>
   );
@@ -377,11 +496,11 @@ export function CommandEmpty({ children, className = "" }: EmptyProps) {
 // ==========================================
 // 8. Command Shortcut
 // ==========================================
-export function CommandShortcut({ children, className = "" }: ShortcutProps) {
+export function CommandShortcut({ children, className = "" }: CommandShortcutProps) {
   return (
     <span
       className={cn(
-        "ml-auto pl-4 text-xs tracking-widest text-fg-subtle font-mono opacity-80",
+        "ml-auto shrink-0 pl-4 text-xs font-medium tracking-normal text-fg-subtle",
         className,
       )}
     >
@@ -393,9 +512,9 @@ export function CommandShortcut({ children, className = "" }: ShortcutProps) {
 // ==========================================
 // 9. Command Separator (UPDATED)
 // ==========================================
-export function CommandSeparator({ className = "", alwaysVisible = false }: SeparatorProps & { alwaysVisible?: boolean }) {
+export function CommandSeparator({ className = "", alwaysVisible = false }: CommandSeparatorProps & { alwaysVisible?: boolean }) {
   const { searchQuery } = useCommand();
   if (searchQuery.trim() && !alwaysVisible) return null;
   
-  return <hr className={cn("-mx-4 my-1 border-t border-border/80", className)} />;
+  return <hr className={cn("my-1 border-t border-border", className)} />;
 }

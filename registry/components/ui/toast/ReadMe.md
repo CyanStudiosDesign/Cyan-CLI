@@ -1,108 +1,66 @@
 # Toast
 
-A simple toast notification system made up of two components. `ToastUi` renders the visible notification, and `ToastVisibility` manages when it appears and disappears.
+A temporary notification popup block used to float global feedback status messages near the edge of the window frame, with optional action controls and stacked overlay states.
+
+## Installation
+
+```bash
+cyan add toast
+```
+
+Manual setup:
+
+- Copy the toast presentation and visibility control files directly into your local components/ui/toast directory.
+- Ensure your global design system variables define elevated overlay shadows, semantic z-index layers, and inverted text colors properly.
 
 ## Import
 
+Named exports are the canonical public API. Compatibility default exports remain available where documented.
+
 ```tsx
-import ToastUi from "@/components/ui/toast/ToastUi";
+import { Toast } from "@/components/ui/toast";
+```
+
+## Usage
+
+```tsx
 import ToastVisibility from "@/components/ui/toast/ToastVisibility";
-```
 
-## Basic Usage
-
-Use `ToastVisibility` when you want a self-contained demo with a trigger button already included.
-
-```tsx
-<ToastVisibility />
-```
-
-Use `ToastUi` directly when you want to control visibility yourself.
-
-```tsx
-{
-  showToast && <ToastUi toastMessage="Profile updated successfully!" />;
+export default function ToastDemo() {
+  return (
+    <div className="w-full flex justify-center mx-auto">
+      <ToastVisibility />
+    </div>
+  );
 }
 ```
 
-## Controlled Usage
+## API
 
-If you need to trigger the toast from outside the component, manage `showToast` state yourself and conditionally render `ToastUi`.
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `Toast.toastMessage` | `string` | — | The primary feedback text string displayed clearly inside the floating notification surface. |
+| `Toast.toastDescription` | `string` | — | Optional secondary line shown below the primary feedback message. |
+| `Toast.actionLabel` | `string` | — | Optional label for the action button rendered on the right side of the toast. |
+| `Toast.stackIndex` | `number` | — | Controls the visual offset and layering when multiple toasts are rendered as an overlay stack. |
 
-```tsx
-const [showToast, setShowToast] = useState(false);
+| `swipeToDismiss` | `boolean` | `true` | Allows the leading toast to dismiss with a sideways or upward swipe, or Escape. |
+| `onDismiss` | `() => void` | — | Runs after the swipe exit. Remove that toast from your queue here. |
 
-const handleSave = () => {
-  // do something
-  setShowToast(true);
-  setTimeout(() => setShowToast(false), 3000);
-};
+## Accessibility
 
-return (
-  <>
-    <button onClick={handleSave}>Save</button>
-    {showToast && <ToastUi toastMessage="Changes saved!" />}
-  </>
-);
-```
+Choose semantic surrounding markup, preserve sufficient color contrast, and provide meaningful labels or alternative text for content placed inside the component.
 
-## Props
+## Dependencies
 
-## ToastUi
+- Shared utilities: `cn`
+- Runtime packages: `clsx`, `tailwind-merge`
+- Peer requirements: `react`, `tailwindcss`
+- Source files: `Toast.tsx`, `ToastVisibility.tsx`, `index.ts`
 
-| Prop           | Type     | Default  | Description                                  |
-| -------------- | -------- | -------- | -------------------------------------------- |
-| `toastMessage` | `string` | Required | The message text displayed inside the toast. |
+## Examples
 
-## ToastVisibility
+- **Self-Contained Uncontrolled Trigger:** A plug-and-play notification setup containing its own internal queue, auto-dismiss timers, and stacked overlay presentation.
+- **Programmatic Controlled Framework:** Demonstrates how to manually track visibility timers and dispatch messages programmatically from state variables.
 
-`ToastVisibility` takes no props. It manages its own internal state and includes a trigger button for demonstration purposes.
-
-## Auto-dismiss Behavior
-
-The toast dismisses itself automatically after **3 seconds**. This is handled inside `ToastVisibility` using `useEffect` and `setTimeout`. The timer is also cleaned up correctly if the component unmounts before the timeout fires.
-
-```tsx
-useEffect(() => {
-  if (!showToast) return;
-
-  const timerId = setTimeout(() => {
-    setShowToast(false);
-  }, 3000);
-
-  return () => clearTimeout(timerId);
-}, [showToast]);
-```
-
-## Styling
-
-The components use design tokens from `globals.css`, such as:
-
-- `--color-inverse`
-- `--color-border`
-- `--color-primary`
-- `--color-fg-inverse`
-- `--color-canvas`
-- `--radius-lg`, `--radius-md`
-- `--shadow-md`, `--shadow-sm`
-- `--spacing-4`, `--spacing-8`
-- `--text-sm`
-- `--font-medium`
-
-The toast is always fixed to the **top-right corner** of the viewport (`top-20 right-5 z-50`). To change its position, update the positioning classes directly in `ToastUi`.
-
-```tsx
-// Default position — top right
-<div className="fixed top-20 right-5 z-50 ...">
-
-// Example: bottom right
-<div className="fixed bottom-5 right-5 z-50 ...">
-```
-
-## Notes
-
-- `ToastUi` is a purely presentational component. It has no internal state or side effects.
-- `ToastVisibility` is a `"use client"` component and must run in the browser.
-- The auto-dismiss duration is hardcoded to `3000ms` in `ToastVisibility`. Extract it to a prop or constant if you need it to be configurable.
-- `ToastUi` must be conditionally rendered by the parent — it has no built-in show/hide logic.
-- `ToastVisibility` must be placed inside a `"use client"` boundary.
+Interactive examples: [Toast documentation](/docs/component/toast).

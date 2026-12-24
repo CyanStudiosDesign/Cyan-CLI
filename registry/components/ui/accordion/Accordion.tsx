@@ -1,13 +1,21 @@
 "use client";
 
-import { createContext, ReactNode, useState } from "react";
-import { cn } from "@/lib/utils";
+import {
+  createContext,
+  ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useState,
+} from "react";
+import { cn } from "@/lib/cn";
 
 type AccordionType = "single" | "multiple";
 
 type AccordionContextValue = {
   type: AccordionType;
   openItems: string[];
+  level: number;
   toggleItem: (value: string) => void;
 };
 
@@ -15,7 +23,7 @@ export const AccordionContext = createContext<AccordionContextValue | null>(
   null
 );
 
-type AccordionProps = {
+export type AccordionProps = {
   children: ReactNode;
   type?: AccordionType;
   defaultValue?: string | string[];
@@ -28,15 +36,18 @@ export default function Accordion({
   defaultValue,
   className,
 }: AccordionProps) {
+  const parentAccordion = useContext(AccordionContext);
+  const level = parentAccordion ? parentAccordion.level + 1 : 0;
+
   const initialOpenItems = Array.isArray(defaultValue)
     ? defaultValue
     : defaultValue
-      ? [defaultValue]
-      : [];
+    ? [defaultValue]
+    : [];
 
   const [openItems, setOpenItems] = useState<string[]>(initialOpenItems);
 
-  function toggleItem(value: string) {
+  const toggleItem = useCallback((value: string) => {
     setOpenItems((currentItems) => {
       const isOpen = currentItems.includes(value);
 
@@ -48,15 +59,23 @@ export default function Accordion({
 
       return isOpen ? [] : [value];
     });
-  }
+  }, [type]);
+
+  const contextValue = useMemo(
+    () => ({ type, openItems, level, toggleItem }),
+    [level, openItems, toggleItem, type]
+  );
 
   return (
-    <AccordionContext.Provider value={{ type, openItems, toggleItem }}>
+    <AccordionContext.Provider value={contextValue}>
       <div
         className={cn(
-          "w-full overflow-hidden rounded-lg border border-border bg-surface",
+          "w-full",
+          level > 0 && "ml-4 border-l border-border pl-4",
           className
         )}
+        data-accordion-level={level}
+        data-accordion-root=""
       >
         {children}
       </div>

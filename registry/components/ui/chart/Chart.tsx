@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 // --- 1. TYPES & CONTEXT ---
 interface DataPoint {
   label: string;
-  [key: string]: any;
+  [key: string]: string | number;
 }
 
 interface ChartContextType {
@@ -38,7 +38,7 @@ function useChart() {
 }
 
 // --- 2. CHART CONTAINER ---
-interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface ChartContainerProps extends React.HTMLAttributes<HTMLDivElement> {
   data: DataPoint[];
   height?: number;
 }
@@ -56,7 +56,7 @@ export const ChartContainer = React.forwardRef<
         if (!React.isValidElement(child)) return;
         
         const element = child as React.ReactElement<{ dataKey?: string; children?: React.ReactNode }>;
-        const componentName = (element.type as any)?.displayName || (element.type as any)?.name;
+        const componentName = getComponentName(element.type);
         
         if (componentName === "Bar" && element.props.dataKey) {
           keys.push(element.props.dataKey);
@@ -125,7 +125,7 @@ export const ChartContainer = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          "w-full rounded-lg border border-border bg-surface text-fg p-4 shadow-sm select-none relative",
+          "w-full rounded-radius border border-border bg-surface text-fg p-3 shadow-sm select-none relative",
           className,
         )}
         {...props}
@@ -158,6 +158,7 @@ const SvgLayout = ({ children }: SvgLayoutProps) => {
 
   return (
     <svg
+      aria-hidden="true"
       viewBox={`0 0 ${svgWidth} ${height}`}
       className="w-full h-auto overflow-visible relative"
     >
@@ -206,7 +207,7 @@ const SvgLayout = ({ children }: SvgLayoutProps) => {
 };
 
 // --- 4. STANDALONE CUSTOM TOOLTIP COMPONENT ---
-interface ChartTooltipProps {
+export interface ChartTooltipProps {
   enabled?: boolean;
   position?: "top" | "bottom" | "left" | "right";
 }
@@ -267,7 +268,7 @@ export const ChartTooltip = ({ enabled = true, position = "top" }: ChartTooltipP
       className={cn("absolute pointer-events-none z-[var(--z-popover)] transition-all duration-150 ease-out", currentPlacement.card)}
       style={currentPlacement.inline}
     >
-      <div className="bg-inverse text-fg-inverse rounded-md p-2.5 shadow-lg min-w-[140px] flex flex-col gap-1.5 backdrop-blur-sm bg-opacity-95 border-0 relative">
+      <div className="bg-inverse text-fg-inverse rounded-radius p-2.5 shadow-lg min-w-[140px] flex flex-col gap-1.5 backdrop-blur-sm bg-opacity-95 border-0 relative">
         <div className="text-[11px] font-bold tracking-wider uppercase text-fg-subtle border-b border-border pb-1">
           {activeGroup.label}
         </div>
@@ -298,7 +299,7 @@ export const BarChart = ({ children }: { children: React.ReactNode }) => {
 
   React.Children.forEach(children, (child) => {
     if (React.isValidElement(child)) {
-      const componentName = (child.type as any)?.displayName || (child.type as any)?.name;
+      const componentName = getComponentName(child.type);
       if (componentName === "ChartTooltip") {
         tooltipChildren.push(child);
       } else {
@@ -339,7 +340,7 @@ export const BarChart = ({ children }: { children: React.ReactNode }) => {
 BarChart.displayName = "BarChart";
 
 // --- 6. DATA RENDERING BAR COMPONENT ---
-interface BarProps {
+export interface BarProps {
   dataKey: string;
   color?: string;
   className?: string;
@@ -370,7 +371,7 @@ export const Bar = ({ dataKey, color = "fill-primary", className }: BarProps) =>
   return (
     <g className="pointer-events-none">
       {groupInnerPoints.map((g, i) => {
-        const rawValue = g.raw[dataKey] ?? 0;
+        const rawValue = Number(g.raw[dataKey] ?? 0);
         const barHeight = (rawValue / maxVal) * chartHeight;
         const yPos = paddingTop + chartHeight - barHeight;
 
@@ -390,7 +391,7 @@ export const Bar = ({ dataKey, color = "fill-primary", className }: BarProps) =>
             width={barWidth}
             height={Math.max(barHeight, 2)}
             className={cn(
-              "transition-all duration-200 origin-bottom rounded-md", 
+              "transition-all duration-200 origin-bottom rounded-radius",
               color,
               isGroupActive ? "opacity-100 brightness-95" : "opacity-85",
               className,
@@ -402,3 +403,11 @@ export const Bar = ({ dataKey, color = "fill-primary", className }: BarProps) =>
   );
 };
 Bar.displayName = "Bar";
+
+function getComponentName(type: unknown) {
+  if (typeof type === "string") return type;
+  if (typeof type !== "function" && typeof type !== "object") return undefined;
+
+  const component = type as { displayName?: string; name?: string };
+  return component.displayName || component.name;
+}

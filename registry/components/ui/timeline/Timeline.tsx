@@ -1,13 +1,17 @@
-interface TimelineProps {
+import { cn } from "@/lib/cn";
+
+export interface TimelineProps {
   children: React.ReactNode;
+  className?: string;
 }
 
 export default function Timeline({
   children,
+  className,
 }: TimelineProps) {
   return (
-    <div className="space-y-6">
+    <ol className={cn("space-y-6", className)}>
       {children}
-    </div>
+    </ol>
   );
 }

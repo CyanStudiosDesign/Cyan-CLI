@@ -7,62 +7,64 @@ import React, {
   useRef,
   useEffect,
   ReactNode,
+  ElementType,
 } from "react";
-import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 import { ChevronRight } from "lucide-react";
 
 interface DropdownContextType {
   isOpen: boolean;
   setIsOpen: (open: boolean) => void;
+  LinkComponent: ElementType;
 }
 
-interface DropdownProps {
+export interface DropdownProps {
   children: ReactNode;
+  linkComponent?: ElementType;
 }
-interface TriggerProps {
+export interface DropdownTriggerProps {
   children: ReactNode;
   className?: string;
   disabled?: boolean;
 }
-interface ContentProps {
+export interface DropdownContentProps {
   children: ReactNode;
   className?: string;
 }
-interface LabelProps {
+export interface DropdownLabelProps {
   children: ReactNode;
   className?: string;
 }
-interface ItemProps {
+export interface DropdownItemProps {
   children: ReactNode;
   href?: string;
   onClick?: () => void;
   className?: string;
   disabled?: boolean;
 }
-interface ShortcutProps {
+export interface DropdownShortcutProps {
   children: ReactNode;
   className?: string;
 }
-interface SubProps {
+export interface DropdownSubProps {
   children: ReactNode;
   className?: string;
   label: string;
   disabled?: boolean;
 }
-interface SeparatorProps {
+export interface DropdownSeparatorProps {
   className?: string;
 }
 
 const DropdownContext = createContext<DropdownContextType | undefined>(
-  undefined,
+  undefined
 );
 
 const useDropdown = () => {
   const context = useContext(DropdownContext);
   if (!context)
     throw new Error(
-      "Dropdown components must be used within a <Dropdown /> provider",
+      "Dropdown components must be used within a <Dropdown /> provider"
     );
   return context;
 };
@@ -70,7 +72,10 @@ const useDropdown = () => {
 // ==========================================
 // Main Dropdown Provider
 // ==========================================
-export function Dropdown({ children }: DropdownProps) {
+export function Dropdown({
+  children,
+  linkComponent: LinkComponent = "a",
+}: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -96,7 +101,7 @@ export function Dropdown({ children }: DropdownProps) {
   }, []);
 
   return (
-    <DropdownContext.Provider value={{ isOpen, setIsOpen }}>
+    <DropdownContext.Provider value={{ isOpen, setIsOpen, LinkComponent }}>
       <div className="relative inline-block text-left" ref={containerRef}>
         {children}
       </div>
@@ -111,7 +116,7 @@ export function DropdownTrigger({
   children,
   className = "",
   disabled = false,
-}: TriggerProps) {
+}: DropdownTriggerProps) {
   const { isOpen, setIsOpen } = useDropdown();
   return (
     <button
@@ -121,11 +126,11 @@ export function DropdownTrigger({
       aria-expanded={isOpen}
       aria-haspopup="true"
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm font-semibold text-fg border border-border transition-colors",
+        "inline-flex items-center justify-center gap-2 rounded-md bg-surface px-3 py-2 text-sm font-semibold text-fg border border-border transition-colors",
         disabled
           ? "cursor-not-allowed opacity-50 pointer-events-none"
           : "hover:bg-subtle focus-ring-visible",
-        className,
+        className
       )}
     >
       {children}
@@ -136,7 +141,7 @@ export function DropdownTrigger({
 // ==========================================
 // 7. Dropdown Content (Wrapper)
 // ==========================================
-export function DropdownContent({ children, className = "" }: ContentProps) {
+export function DropdownContent({ children, className = "" }: DropdownContentProps) {
   const { isOpen } = useDropdown();
   if (!isOpen) return null;
 
@@ -144,8 +149,8 @@ export function DropdownContent({ children, className = "" }: ContentProps) {
     <div
       className={cn(
         /* max-h and overflow limits added to support mobile views gracefully */
-        "absolute left-0 z-var(--z-dropdown) mt-1 w-45 max-h-[85vh] origin-top-right rounded-lg bg-surface p-1 border border-border shadow-md",
-        className,
+        "absolute left-0 z-var(--z-dropdown) mt-1 w-45 max-h-[85vh] origin-top-right rounded-md bg-surface p-1 border border-border shadow-md",
+        className
       )}
       role="menu"
     >
@@ -157,12 +162,12 @@ export function DropdownContent({ children, className = "" }: ContentProps) {
 // ==========================================
 // 3. Dropdown Label
 // ==========================================
-export function DropdownLabel({ children, className = "" }: LabelProps) {
+export function DropdownLabel({ children, className = "" }: DropdownLabelProps) {
   return (
     <div
       className={cn(
         "px-2 py-1.5 text-xs font-bold text-fg-muted tracking-wider uppercase",
-        className,
+        className
       )}
     >
       {children}
@@ -179,15 +184,15 @@ export function DropdownItem({
   onClick,
   className = "",
   disabled = false,
-}: ItemProps) {
-  const { setIsOpen } = useDropdown();
+}: DropdownItemProps) {
+  const { setIsOpen, LinkComponent } = useDropdown();
 
   const combinedStyles = cn(
     "flex w-full items-center justify-between rounded-md px-2 py-1.5 text-sm text-fg transition-colors text-left",
     disabled
       ? "opacity-50 cursor-not-allowed pointer-events-none"
       : "hover:bg-subtle focus-ring-visible",
-    className,
+    className
   );
 
   const handleClick = (e: React.MouseEvent) => {
@@ -201,14 +206,14 @@ export function DropdownItem({
 
   if (href && !disabled) {
     return (
-      <Link
+      <LinkComponent
         href={href}
         className={combinedStyles}
         onClick={handleClick}
         role="menuitem"
       >
         {children}
-      </Link>
+      </LinkComponent>
     );
   }
 
@@ -228,12 +233,12 @@ export function DropdownItem({
 // ==========================================
 // 5. Dropdown Shortcut
 // ==========================================
-export function DropdownShortcut({ children, className = "" }: ShortcutProps) {
+export function DropdownShortcut({ children, className = "" }: DropdownShortcutProps) {
   return (
     <span
       className={cn(
         "ml-auto text-xs tracking-widest text-fg-subtle font-mono",
-        className,
+        className
       )}
     >
       {children}
@@ -244,7 +249,7 @@ export function DropdownShortcut({ children, className = "" }: ShortcutProps) {
 // ==========================================
 // Dropdown Separator
 // ==========================================
-export function DropdownSeparator({ className = "" }: SeparatorProps) {
+export function DropdownSeparator({ className = "" }: DropdownSeparatorProps) {
   return <hr className={cn("my-1 border-t border-border", className)} />;
 }
 
@@ -256,7 +261,7 @@ export function DropdownSub({
   label,
   className = "",
   disabled = false,
-}: SubProps) {
+}: DropdownSubProps) {
   const [isSubOpen, setIsSubOpen] = useState(false);
   const subRef = useRef<HTMLDivElement>(null);
 
@@ -275,7 +280,7 @@ export function DropdownSub({
     disabled
       ? "opacity-50 cursor-not-allowed pointer-events-none"
       : "hover:bg-subtle focus-ring-visible",
-    className,
+    className
   );
 
   return (
@@ -299,7 +304,7 @@ export function DropdownSub({
 
       {isSubOpen && !disabled && (
         <div className="absolute left-full top-0 z-var(--z-dropdown) pl-2 origin-top-left">
-          <div className="w-30 max-h-[70vh] rounded-lg bg-surface p-1 border border-border shadow-md">
+          <div className="w-30 max-h-[70vh] rounded-md bg-surface p-1 border border-border shadow-md">
             {children}
           </div>
         </div>

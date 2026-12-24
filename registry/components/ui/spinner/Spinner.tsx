@@ -1,6 +1,6 @@
 import React, { ReactNode } from "react";
 
-interface SpinnerProps {
+export interface SpinnerProps {
   size?: number | "sm" | "md" | "lg" | "xl";
   color?: string;
   thickness?: number | "sm" | "md" | "lg" | "xl";
@@ -48,10 +48,13 @@ export default function Spinner({
   return (
     <div 
       className="inline-flex items-center gap-2 text-fg font-sans leading-none" 
+      aria-busy="true"
+      aria-live="polite"
       role="status" 
       aria-label={label ? undefined : ariaLabel}
     >
       <div
+        aria-hidden="true"
         className={`${speedClass} shrink-0 flex items-center justify-center text-inherit`}
         style={{ width: pixelSize, height: pixelSize }}
       >
@@ -84,7 +87,7 @@ export default function Spinner({
               stroke={color}
               strokeWidth={lineThickness}
               strokeLinecap="round"
-              opacity="0.87"
+              opacity="0.12"
             />
             <line
               x1="19.5"
@@ -94,7 +97,7 @@ export default function Spinner({
               stroke={color}
               strokeWidth={lineThickness}
               strokeLinecap="round"
-              opacity="0.75"
+              opacity="0.25"
             />
             <line
               x1="17.3"
@@ -104,7 +107,7 @@ export default function Spinner({
               stroke={color}
               strokeWidth={lineThickness}
               strokeLinecap="round"
-              opacity="0.62"
+              opacity="0.37"
             />
             <line
               x1="12"
@@ -124,7 +127,7 @@ export default function Spinner({
               stroke={color}
               strokeWidth={lineThickness}
               strokeLinecap="round"
-              opacity="0.37"
+              opacity="0.62"
             />
             <line
               x1="4.5"
@@ -134,7 +137,7 @@ export default function Spinner({
               stroke={color}
               strokeWidth={lineThickness}
               strokeLinecap="round"
-              opacity="0.25"
+              opacity="0.75"
             />
             <line
               x1="6.7"
@@ -144,7 +147,7 @@ export default function Spinner({
               stroke={color}
               strokeWidth={lineThickness}
               strokeLinecap="round"
-              opacity="0.12"
+              opacity="0.87"
             />
           </svg>
         )}

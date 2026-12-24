@@ -1,6 +1,7 @@
 // components/ui/Card.tsx
+"use client";
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import { cn } from "@/lib/cn";
 
 export type CardSize = "sm" | "md" | "lg" | "xl";
 export type CardVariant = "default" | "bordered" | "ghost" | "glass";
@@ -10,7 +11,7 @@ export type CardHoverEffect = "none" | "lift" | "zoom" | "glow";
 interface CardContextType {
   size: CardSize;
   layout: CardLayout;
-  disabled: boolean; 
+  disabled: boolean;
 }
 
 const CardContext = React.createContext<CardContextType>({
@@ -23,31 +24,50 @@ const CardContext = React.createContext<CardContextType>({
 // UNIFIED STRUCTURAL VARIANT MAPS (Sizing, Radii, and Border Widths)
 // =========================================================================
 const containerSizeVariants: Record<CardSize, string> = {
-  sm: "w-full max-w-sm rounded-sm border text-sm", 
-  md: "w-full max-w-md rounded-md border",
-  lg: "w-full max-w-lg rounded-lg border-2",
-  xl: "w-full max-w-2xl rounded-3xl border-2",
+  sm: "w-full max-w-sm rounded-radius border text-sm",
+  md: "w-full max-w-md rounded-radius border",
+  lg: "w-full max-w-lg rounded-radius border",
+  xl: "w-full max-w-2xl rounded-radius border",
 };
 
 const mediaRadiusVariants: Record<CardSize, string> = {
-  sm: "rounded-[calc(4px-1px)]",
-  md: "rounded-[calc(8px-1px)]",
-  lg: "rounded-[calc(12px-2px)]",
-  xl: "rounded-[calc(16px-2px)]",
+  sm: "rounded-radius",
+  md: "rounded-radius",
+  lg: "rounded-radius",
+  xl: "rounded-radius",
 };
 
 const actionSizeVariants: Record<CardSize, string> = {
-  sm: "h-8 px-3 text-xs rounded-sm border",
-  md: "h-10 px-4 text-sm rounded-md border",
-  lg: "h-12 px-5 text-base rounded-lg border-2",
-  xl: "h-14 px-7 text-lg rounded-xl border-2",
+  sm: "h-8 px-3 text-xs rounded-radius border",
+  md: "h-10 px-4 text-sm rounded-radius border",
+  lg: "h-11 px-5 text-sm rounded-radius border",
+  xl: "h-12 px-6 text-base rounded-radius border",
 };
 
-const paddingVariants: Record<CardSize, { header: string; inner: string; horizontalGap: string }> = {
-  sm: { header: "p-3 flex flex-col space-y-1", inner: "p-3 pt-0", horizontalGap: "p-3 gap-3" },
-  md: { header: "p-5 flex flex-col space-y-1.5", inner: "p-5 pt-0", horizontalGap: "p-5 gap-4" },
-  lg: { header: "p-7 flex flex-col space-y-2", inner: "p-7 pt-0", horizontalGap: "p-7 gap-6" },
-  xl: { header: "p-9 flex flex-col space-y-3", inner: "p-9 pt-0", horizontalGap: "p-9 gap-8" },
+const paddingVariants: Record<
+  CardSize,
+  { header: string; inner: string; horizontalGap: string }
+> = {
+  sm: {
+    header: "p-3 flex flex-col space-y-1",
+    inner: "p-3 pt-0",
+    horizontalGap: "p-3 gap-3",
+  },
+  md: {
+    header: "p-4 flex flex-col space-y-1.5",
+    inner: "p-4 pt-0",
+    horizontalGap: "p-4 gap-4",
+  },
+  lg: {
+    header: "p-5 flex flex-col space-y-2",
+    inner: "p-5 pt-0",
+    horizontalGap: "p-5 gap-5",
+  },
+  xl: {
+    header: "p-6 flex flex-col space-y-2",
+    inner: "p-6 pt-0",
+    horizontalGap: "p-6 gap-6",
+  },
 };
 
 const surfaceVariants: Record<CardVariant, string> = {
@@ -68,14 +88,14 @@ const hoverVariants: Record<CardHoverEffect, string> = {
   none: "",
   lift: "hover:-translate-y-1 hover:shadow-md",
   zoom: "hover:scale-[1.015]",
-  glow: "", 
+  glow: "",
 };
 
 const titleVariants: Record<CardSize, string> = {
   sm: "text-base font-weight-semibold leading-tight",
-  md: "text-xl font-weight-semibold leading-none tracking-tight",
-  lg: "text-2xl font-weight-bold leading-none tracking-tight",
-  xl: "text-3xl font-weight-bold leading-none tracking-tight",
+  md: "text-lg font-weight-semibold leading-tight",
+  lg: "text-xl font-weight-semibold leading-tight",
+  xl: "text-2xl font-weight-bold leading-tight",
 };
 
 const descriptionVariants: Record<CardSize, string> = {
@@ -94,7 +114,7 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   layout?: CardLayout;
   hoverEffect?: CardHoverEffect;
   isPressable?: boolean;
-  disabled?: boolean; 
+  disabled?: boolean;
 }
 
 const Card = React.forwardRef<HTMLDivElement, CardProps>(
@@ -109,7 +129,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
       disabled = false,
       ...props
     },
-    ref
+    ref,
   ) => {
     return (
       <CardContext.Provider value={{ size, layout, disabled }}>
@@ -118,23 +138,25 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
           aria-disabled={disabled ? true : undefined}
           className={cn(
             "overflow-hidden transition-all duration-200 flex font-sans",
-            layout === "horizontal" 
-              ? cn("flex-row items-center", paddingVariants[size].horizontalGap) 
+            layout === "horizontal"
+              ? cn("flex-row items-center", paddingVariants[size].horizontalGap)
               : "flex-col",
             containerSizeVariants[size],
             surfaceVariants[variant],
             !disabled && hoverVariants[hoverEffect],
             !disabled && hoverEffect === "glow" && hoverGlowVariants[size],
-            !disabled && isPressable && "cursor-pointer select-none active:scale-[0.99]",
-            disabled && "opacity-60 pointer-events-none select-none bg-surface-muted/50 border-border-muted shadow-none",
-            disabled && "opacity-60 pointer-events-none select-none bg-surface-muted/50 border-transparent shadow-none",
-            className
+            !disabled &&
+              isPressable &&
+              "cursor-pointer select-none active:scale-[0.99]",
+            disabled &&
+              "opacity-60 pointer-events-none select-none bg-disabled border-border-disabled shadow-none",
+            className,
           )}
           {...props}
         />
       </CardContext.Provider>
     );
-  }
+  },
 );
 Card.displayName = "Card";
 
@@ -153,139 +175,164 @@ const CardMedia = React.forwardRef<HTMLImageElement, CardMediaProps>(
       <div
         className={cn(
           "overflow-hidden shrink-0",
-          mediaRadiusVariants[size], 
+          mediaRadiusVariants[size],
           layout === "horizontal" ? "h-full w-1/3" : "w-full",
           aspectRatio === "video" && "aspect-video",
           aspectRatio === "square" && "aspect-square",
           aspectRatio === "auto" && "h-auto",
-          className
+          className,
         )}
       >
         <img
           ref={ref}
           alt={alt}
           className={cn(
-            "h-full w-full object-cover transition-transform duration-300", 
+            "h-full w-full object-cover transition-transform duration-300",
             mediaRadiusVariants[size],
             disabled && "grayscale contrast-75 brightness-95",
-            className
+            className,
           )}
           {...props}
         />
       </div>
     );
-  }
+  },
 );
 CardMedia.displayName = "CardMedia";
 
 // ==========================================
 // CARD HEADER
 // ==========================================
-const CardHeader = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => {
-    const { size, layout } = React.useContext(CardContext);
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          layout === "horizontal" ? "p-0 flex flex-col space-y-1" : paddingVariants[size].header,
-          "w-full",
-          className
-        )}
-        {...props}
-      />
-    );
-  }
-);
+const CardHeader = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => {
+  const { size, layout } = React.useContext(CardContext);
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        layout === "horizontal"
+          ? "p-0 flex flex-col space-y-1"
+          : paddingVariants[size].header,
+        "w-full",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 CardHeader.displayName = "CardHeader";
 
 // ==========================================
 // CARD TITLE
 // ==========================================
-const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
-  ({ className, ...props }, ref) => {
-    const { size } = React.useContext(CardContext);
-    return <h3 ref={ref} className={cn(titleVariants[size], className)} {...props} />;
-  }
-);
+const CardTitle = React.forwardRef<
+  HTMLParagraphElement,
+  React.HTMLAttributes<HTMLHeadingElement>
+>(({ className, ...props }, ref) => {
+  const { size } = React.useContext(CardContext);
+  return (
+    <h3 ref={ref} className={cn(titleVariants[size], className)} {...props} />
+  );
+});
 CardTitle.displayName = "CardTitle";
 
 // ==========================================
 // CARD DESCRIPTION
 // ==========================================
-const CardDescription = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLParagraphElement>>(
-  ({ className, ...props }, ref) => {
-    const { size } = React.useContext(CardContext);
-    return <p ref={ref} className={cn(descriptionVariants[size], className)} {...props} />;
-  }
-);
+const CardDescription = React.forwardRef<
+  HTMLParagraphElement,
+  React.HTMLAttributes<HTMLParagraphElement>
+>(({ className, ...props }, ref) => {
+  const { size } = React.useContext(CardContext);
+  return (
+    <p
+      ref={ref}
+      className={cn(descriptionVariants[size], className)}
+      {...props}
+    />
+  );
+});
 CardDescription.displayName = "CardDescription";
 
 // ==========================================
 // CARD CONTENT
 // ==========================================
-const CardContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => {
-    const { size, layout } = React.useContext(CardContext);
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          layout === "horizontal" ? "p-0" : paddingVariants[size].inner,
-          "flex-1 w-full text-fg-muted leading-normal",
-          className
-        )}
-        {...props}
-      />
-    );
-  }
-);
+const CardContent = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => {
+  const { size, layout } = React.useContext(CardContext);
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        layout === "horizontal" ? "p-0" : paddingVariants[size].inner,
+        "flex-1 w-full text-fg-muted leading-normal",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 CardContent.displayName = "CardContent";
 
 // ==========================================
 // CARD FOOTER
 // ==========================================
-const CardFooter = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => {
-    const { size, layout } = React.useContext(CardContext);
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          "flex items-center w-full",
-          layout === "horizontal" ? "p-0" : paddingVariants[size].inner,
-          className
-        )}
-        {...props}
-      />
-    );
-  }
-);
+const CardFooter = React.forwardRef<
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
+>(({ className, ...props }, ref) => {
+  const { size, layout } = React.useContext(CardContext);
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "flex items-center w-full",
+        layout === "horizontal" ? "p-0" : paddingVariants[size].inner,
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 CardFooter.displayName = "CardFooter";
 
 // ==========================================
 // CARD ACTION
 // ==========================================
-const CardAction = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement>>(
-  ({ className, disabled: customButtonDisabled, ...props }, ref) => {
-    const contextValue = React.useContext(CardContext);
-    const isActuallyDisabled = customButtonDisabled || contextValue.disabled;
+const CardAction = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement>
+>(({ className, disabled: customButtonDisabled, ...props }, ref) => {
+  const contextValue = React.useContext(CardContext);
+  const isActuallyDisabled = customButtonDisabled || contextValue.disabled;
 
-    return (
-      <button
-        ref={ref}
-        disabled={isActuallyDisabled}
-        className={cn(
-          "inline-flex items-center justify-center font-weight-medium transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 focus-ring-visible",
-          "bg-primary border-primary text-primary-fg hover:bg-primary-hover hover:border-primary-hover",
-          actionSizeVariants[contextValue.size],
-          className
-        )}
-        {...props}
-      />
-    );
-  }
-);
+  return (
+    <button
+      ref={ref}
+      disabled={isActuallyDisabled}
+      className={cn(
+        "inline-flex items-center justify-center font-weight-medium transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 focus-ring-visible",
+        "bg-primary border-primary text-primary-fg hover:bg-primary-hover hover:border-primary-hover",
+        actionSizeVariants[contextValue.size],
+        className,
+      )}
+      {...props}
+    />
+  );
+});
 CardAction.displayName = "CardAction";
 
-export { Card, CardMedia, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardAction };
+export {
+  Card,
+  CardMedia,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+  CardAction,
+};

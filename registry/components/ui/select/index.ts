@@ -1,3 +1,6 @@
-export { Select } from "@/components/ui/select/Select";
-export { SelectGroup } from "@/components/ui/select/SelectGroup";
-export { SelectItem } from "@/components/ui/select/SelectItems";
+export { Select } from "./Select";
+export { SelectGroup } from "./SelectGroup";
+export { SelectItem } from "./SelectItems";
+export type { SelectProps } from "./Select";
+export type { SelectGroupProps } from "./SelectGroup";
+export type { SelectItemProps } from "./SelectItems";
