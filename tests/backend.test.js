@@ -93,9 +93,9 @@ test('CLI preserves UI create alias and supports resumable backend initializatio
   const ui = await runCLI(['create'], root);
   assert.equal(ui.code, 0, ui.output);
   assert.ok(fs.existsSync(path.join(root, 'cyan.config.json')));
-  const uiAdd = await runCLI(['add', 'button', '--no-install'], root);
+  const uiAdd = await runCLI(['ui', 'button', '--no-install'], root);
   assert.equal(uiAdd.code, 0, uiAdd.output);
-  assert.ok(fs.existsSync(path.join(root, 'src/components/ui/buttons')));
+  assert.ok(fs.existsSync(path.join(root, 'src/components/ui/button')));
   const binaries = path.join(root, 'binaries');
   fs.mkdirSync(binaries);
   for (const name of ['cyan-server', 'cyan-setup']) {
