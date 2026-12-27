@@ -57,4 +57,4 @@ jobs:
             echo "$name@$version is already published. Bump the package version for a new release."
             exit 0
           fi
-          npm publish release/*.tgz --access public
+          npm publish ./release/*.tgz --access public
