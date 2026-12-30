@@ -1,6 +1,7 @@
 # Cyan CLI
 
-Website: https://cyancli.com 
+Website: https://cyancli.com
+Built By: Cyan Studios | https://studio.cyancli.com
 
 Install UI source components and manage a self-hosted Go backend from the same CLI.
 Requires Node.js 22 or newer. Backend supports macOS/Linux x64 and arm64, plus Windows x64. Windows ARM users can use x64 Node under emulation or WSL2; there is no native Windows ARM release.
