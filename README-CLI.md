@@ -1,5 +1,7 @@
 # Cyan CLI reference
 
+Website: https://cyancli.com
+Built By: Cyan Studios | https://studio.cyancli.com
 Cyan is a Node.js CLI distributed as the `cyanstudios` npm package. It copies Cyan UI components into React and Next.js projects and manages self-hosted Harbour backends. Harbour's Go runtime serves the dashboard and API, runs project extensions, and starts embedded PostgreSQL or connects to an external database.
 
 This reference covers the CLI 1.2.0 source. Use Node.js 22 or newer.
